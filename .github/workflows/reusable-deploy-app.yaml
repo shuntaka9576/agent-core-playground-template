@@ -1,0 +1,94 @@
+name: REUSABLE_DEPLOY_APP
+
+on:
+  workflow_call:
+    inputs:
+      stageName:
+        required: true
+        type: string
+      ref:
+        required: true
+        type: string
+
+env:
+  PROJECT_NAME: agent-core-playground
+
+permissions:
+  id-token: write
+  contents: read
+  actions: read
+
+jobs:
+  push-ecr:
+    name: build and push image to ECR
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.stageName }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/${{ env.PROJECT_NAME }}-deploy-role
+          aws-region: ap-northeast-1
+
+      - name: Get ECR repository URI
+        id: ecr-uri
+        run: |
+          ECR_URI=$(aws ssm get-parameter --name "/${{ inputs.stageName }}/${{ env.PROJECT_NAME }}/ecs/ecr-repository-uri" --query "Parameter.Value" --output text)
+          echo "ecr_uri=${ECR_URI}" >> $GITHUB_OUTPUT
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@29109295f81e9208d7d86ff1c6c12d2833863392 # v3.6.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@062b18b96a7aff071d4dc91bc00c4c1a7945b076 # v2.0.1
+
+      - name: Build, tag, and push image to Amazon ECR
+        uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6.18.0
+        with:
+          context: apps/ui
+          push: true
+          tags: ${{ steps.ecr-uri.outputs.ecr_uri }}:${{ inputs.ref }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          platforms: linux/arm64
+          provenance: false
+
+  deploy-ecs:
+    name: deploy ui to ECS
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ inputs.stageName }}
+    needs: [push-ecr]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/${{ env.PROJECT_NAME }}-deploy-role
+          aws-region: ap-northeast-1
+
+      - name: Install ecspresso
+        uses: kayac/ecspresso@44f7211aa6ac08afc89e7c3dc54790287b4f262e # v2.7.0
+        with:
+          version: v2.6.0
+
+      - name: Deploy ui to ECS
+        working-directory: iac/ecspresso/ui
+        run: ecspresso deploy
+        env:
+          IMAGE_TAG: ${{ inputs.ref }}

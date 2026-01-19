@@ -1,0 +1,33 @@
+name: DEPLOY_INFRA
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'iac/**'
+      - 'apps/agent//**'
+      - '.github/workflows/deploy.yaml'
+      - '.github/workflows/reusable-deploy.yaml'
+  workflow_dispatch:
+    inputs:
+      stageName:
+        description: 'Stage to deploy'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+          - dev
+          - prd
+
+permissions:
+  id-token: write
+  contents: read
+  actions: read
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/reusable-deploy.yaml
+    with:
+      stageName: ${{ inputs.stageName || 'dev' }}
+    secrets: inherit

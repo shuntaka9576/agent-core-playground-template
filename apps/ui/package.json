@@ -1,0 +1,8 @@
+{
+  "name": "ui",
+  "scripts": {
+    "dev": "uv run streamlit run src/ui/app.py",
+    "lint": "uv run ruff check . && uv run ruff format --check .",
+    "fix": "uv run ruff check --fix . && uv run ruff format ."
+  }
+}

@@ -1,0 +1,38 @@
+name: DEPLOY_APP
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'apps/ui/**'
+      - 'iac/ecspresso/**'
+      - '.github/workflows/deploy-app.yaml'
+      - '.github/workflows/reusable-deploy-app.yaml'
+  workflow_dispatch:
+    inputs:
+      stageName:
+        description: 'Stage to deploy'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+          - dev
+          - prd
+      ref:
+        description: 'GitHub SHA or Tag (e.g. v1.0.0)'
+        required: false
+        type: string
+
+permissions:
+  id-token: write
+  contents: read
+  actions: read
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/reusable-deploy-app.yaml
+    with:
+      stageName: ${{ inputs.stageName || 'dev' }}
+      ref: ${{ inputs.ref || github.sha }}
+    secrets: inherit

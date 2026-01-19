@@ -1,0 +1,9 @@
+name: CI
+description: Run CI checks
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run lint
+      shell: bash
+      run: pnpm lint

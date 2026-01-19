@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "tabWidth": 2,
+  "useTabs": false,
+  "experimentalSortImports": {
+    "groups": ["builtin", "external", "internal", ["parent", "sibling", "index"]],
+    "newlinesBetween": true
+  },
+  "ignorePatterns": [
+    ".reference/**",
+    "**/.venv/**",
+    "**/cdk.out/**",
+    "**/dist/**",
+    ".turbo/**",
+    "**/next-env.d.ts"
+  ]
+}

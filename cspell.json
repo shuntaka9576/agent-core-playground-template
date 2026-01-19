@@ -1,0 +1,25 @@
+{
+  "ignorePaths": ["pnpm-lock.yaml"],
+  "language": "en",
+  "words": [
+    "agentcore",
+    "boto",
+    "certificatemanager",
+    "direnv",
+    "ecspresso",
+    "elasticloadbalancingv",
+    "elbv",
+    "envrc",
+    "jsonnet",
+    "oxfmt",
+    "oxlint",
+    "pyproject",
+    "selectbox",
+    "stcore",
+    "streamlit",
+    "tsgolint",
+    "venv"
+  ],
+  "flagWords": [],
+  "dictionaries": []
+}
